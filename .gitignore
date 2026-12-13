@@ -1,0 +1,15 @@
+# Build outputs
+bin/
+obj/
+out/
+dist/
+*.dll.gz
+*.user
+*.suo
+*.cache
+.vs/
+TestResults/
+
+# Local WinCenter runtime state and logs
+.wincenter/
+*.plan.enc
