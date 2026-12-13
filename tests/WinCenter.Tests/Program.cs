@@ -68,6 +68,7 @@ namespace WinCenter.Tests
             RunTest("FileTrustHelper verifies signed binaries and flags indicators", TestFileTrustHelper);
             RunTest("RegistryInspector scans hotspots, searches, exports .reg, and diffs snapshots", TestRegistryInspectorAndDiff);
             RunTest("DefenderModule audits host layers, exclusions, and service SDDLs", TestDefenderAuditor);
+            RunTest("DefenderRemediator streams process output and supports cancellation", TestStreamingProcessRunner);
             RunTest("CliApplication handles commands cleanly", TestCliCommands);
 
             Console.WriteLine();
@@ -512,6 +513,43 @@ namespace WinCenter.Tests
             {
                 DeleteTempDir(dir);
             }
+        }
+
+        private static void TestStreamingProcessRunner()
+        {
+            var lines = new List<string>();
+            string fullOut;
+            int exitCode = DefenderRemediator.RunProcessStreaming(
+                "cmd.exe",
+                "/c echo STREAM_LINE_1 && echo STREAM_ERR_1 1>&2 && echo STREAM_LINE_2",
+                line => { lock (lines) { lines.Add(line); } },
+                CancellationToken.None,
+                out fullOut);
+
+            Assert(exitCode == 0, "Expected exitCode 0, got " + exitCode);
+            Assert(lines.Any(l => l.Contains("STREAM_LINE_1")), "Missing streamed stdout line 1.");
+            Assert(lines.Any(l => l.Contains("[STDERR]") && l.Contains("STREAM_ERR_1")), "Missing streamed stderr line.");
+            Assert(fullOut.Contains("STREAM_LINE_2"), "Missing line 2 in captured full output.");
+
+            bool cancelled = false;
+            using (var cts = new CancellationTokenSource(200))
+            {
+                try
+                {
+                    string unused;
+                    DefenderRemediator.RunProcessStreaming(
+                        "powershell.exe",
+                        "-NoProfile -Command \"Start-Sleep -Seconds 30\"",
+                        null,
+                        cts.Token,
+                        out unused);
+                }
+                catch (OperationCanceledException)
+                {
+                    cancelled = true;
+                }
+            }
+            Assert(cancelled, "Expected OperationCanceledException when process cancellation requested.");
         }
 
         private static void TestCliCommands()
