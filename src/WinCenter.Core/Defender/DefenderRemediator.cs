@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.ServiceProcess;
 using System.Text;
+using System.Threading;
 using Microsoft.Win32;
 using WinCenter.Core.Logging;
 using WinCenter.Core.Registry;
@@ -68,7 +69,7 @@ namespace WinCenter.Core.Defender
             return result;
         }
 
-        public string TriggerSignatureUpdateAndQuickScan()
+        public string RunSignatureUpdate(Action<string> onOutput = null, CancellationToken cancellationToken = default(CancellationToken))
         {
             string mpCmdRun = FindMpCmdRunPath();
             if (string.IsNullOrEmpty(mpCmdRun))
@@ -76,10 +77,41 @@ namespace WinCenter.Core.Defender
                 throw new FileNotFoundException("MpCmdRun.exe was not found on this host.");
             }
 
+            if (onOutput != null)
+            {
+                onOutput("Using: " + mpCmdRun);
+                onOutput("Running -SignatureUpdate...");
+            }
+
+            int exitCode = RunProcessStreaming(mpCmdRun, "-SignatureUpdate", onOutput, cancellationToken, out string fullOutput);
+            return "Using: " + mpCmdRun + Environment.NewLine + fullOutput +
+                   (exitCode != 0 ? Environment.NewLine + "ExitCode=" + exitCode : string.Empty);
+        }
+
+        public string RunQuickScan(Action<string> onOutput = null, CancellationToken cancellationToken = default(CancellationToken))
+        {
+            string mpCmdRun = FindMpCmdRunPath();
+            if (string.IsNullOrEmpty(mpCmdRun))
+            {
+                throw new FileNotFoundException("MpCmdRun.exe was not found on this host.");
+            }
+
+            if (onOutput != null)
+            {
+                onOutput("Using: " + mpCmdRun);
+                onOutput("Running -Scan -ScanType 1 (Quick Scan typically takes 1-10+ minutes depending on disk size)...");
+            }
+
+            int exitCode = RunProcessStreaming(mpCmdRun, "-Scan -ScanType 1", onOutput, cancellationToken, out string fullOutput);
+            return "Using: " + mpCmdRun + Environment.NewLine + fullOutput +
+                   (exitCode != 0 ? Environment.NewLine + "ExitCode=" + exitCode : string.Empty);
+        }
+
+        public string TriggerSignatureUpdateAndQuickScan(Action<string> onOutput = null, CancellationToken cancellationToken = default(CancellationToken))
+        {
             var output = new StringBuilder();
-            output.AppendLine("Using: " + mpCmdRun);
-            output.AppendLine(RunProcess(mpCmdRun, "-SignatureUpdate"));
-            output.AppendLine(RunProcess(mpCmdRun, "-Scan -ScanType 1"));
+            output.AppendLine(RunSignatureUpdate(onOutput, cancellationToken));
+            output.AppendLine(RunQuickScan(onOutput, cancellationToken));
             return output.ToString();
         }
 
@@ -300,8 +332,16 @@ namespace WinCenter.Core.Defender
             return null;
         }
 
-        private static string RunProcess(string fileName, string arguments)
+        public static int RunProcessStreaming(
+            string fileName,
+            string arguments,
+            Action<string> onOutput,
+            CancellationToken cancellationToken,
+            out string fullOutput)
         {
+            var sb = new StringBuilder();
+            object sync = new object();
+
             var psi = new ProcessStartInfo
             {
                 FileName = fileName,
@@ -312,13 +352,59 @@ namespace WinCenter.Core.Defender
                 RedirectStandardError = true
             };
 
-            using (Process proc = Process.Start(psi))
+            using (var outputDone = new ManualResetEventSlim(false))
+            using (var errorDone = new ManualResetEventSlim(false))
+            using (var proc = new Process { StartInfo = psi, EnableRaisingEvents = true })
             {
-                string stdout = proc.StandardOutput.ReadToEnd();
-                string stderr = proc.StandardError.ReadToEnd();
+                proc.OutputDataReceived += (s, e) =>
+                {
+                    if (e.Data == null)
+                    {
+                        outputDone.Set();
+                        return;
+                    }
+                    lock (sync) { sb.AppendLine(e.Data); }
+                    if (onOutput != null) onOutput(e.Data);
+                };
+
+                proc.ErrorDataReceived += (s, e) =>
+                {
+                    if (e.Data == null)
+                    {
+                        errorDone.Set();
+                        return;
+                    }
+                    string errLine = "[STDERR] " + e.Data;
+                    lock (sync) { sb.AppendLine(errLine); }
+                    if (onOutput != null) onOutput(errLine);
+                };
+
+                proc.Start();
+                proc.BeginOutputReadLine();
+                proc.BeginErrorReadLine();
+
+                while (!proc.WaitForExit(150))
+                {
+                    if (cancellationToken.IsCancellationRequested)
+                    {
+                        try { proc.Kill(); } catch { }
+                        lock (sync) { fullOutput = sb.ToString().Trim(); }
+                        throw new OperationCanceledException("Process cancelled: " + Path.GetFileName(fileName), cancellationToken);
+                    }
+                }
+
                 proc.WaitForExit();
-                return (stdout + " " + stderr).Trim();
+                outputDone.Wait(TimeSpan.FromSeconds(5));
+                errorDone.Wait(TimeSpan.FromSeconds(5));
+                lock (sync) { fullOutput = sb.ToString().Trim(); }
+                return proc.ExitCode;
             }
+        }
+
+        private static string RunProcess(string fileName, string arguments)
+        {
+            RunProcessStreaming(fileName, arguments, null, CancellationToken.None, out string output);
+            return output;
         }
     }
 }

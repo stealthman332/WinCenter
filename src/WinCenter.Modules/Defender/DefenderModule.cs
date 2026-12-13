@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using WinCenter.Core.Defender;
 using WinCenter.Core.Host;
@@ -85,14 +86,56 @@ namespace WinCenter.Modules.Defender
             return Task.Run(() => ApplySelectedFixes(selectedFindings));
         }
 
-        public Task<string> TriggerSignatureUpdateAndQuickScanAsync()
+        public Task<string> UpdateSignaturesAsync(
+            Action<string> onOutput = null,
+            CancellationToken cancellationToken = default(CancellationToken))
         {
             return Task.Run(() =>
             {
-                string output = _remediator.TriggerSignatureUpdateAndQuickScan();
+                try
+                {
+                    string output = _remediator.RunSignatureUpdate(onOutput, cancellationToken);
+                    _auditTrail.Record("Defender", "UpdateSignatures", "MpCmdRun", "Success", "Updated Defender definitions");
+                    return output;
+                }
+                catch (OperationCanceledException)
+                {
+                    _auditTrail.Record("Defender", "UpdateSignatures", "MpCmdRun", "Cancelled", "Signature update cancelled by user");
+                    throw;
+                }
+            }, cancellationToken);
+        }
+
+        public Task<string> RunQuickScanAsync(
+            Action<string> onOutput = null,
+            CancellationToken cancellationToken = default(CancellationToken))
+        {
+            return Task.Run(() =>
+            {
+                try
+                {
+                    string output = _remediator.RunQuickScan(onOutput, cancellationToken);
+                    _auditTrail.Record("Defender", "QuickScan", "MpCmdRun", "Success", "Completed Defender quick scan");
+                    return output;
+                }
+                catch (OperationCanceledException)
+                {
+                    _auditTrail.Record("Defender", "QuickScan", "MpCmdRun", "Cancelled", "Quick scan cancelled by user");
+                    throw;
+                }
+            }, cancellationToken);
+        }
+
+        public Task<string> TriggerSignatureUpdateAndQuickScanAsync(
+            Action<string> onOutput = null,
+            CancellationToken cancellationToken = default(CancellationToken))
+        {
+            return Task.Run(() =>
+            {
+                string output = _remediator.TriggerSignatureUpdateAndQuickScan(onOutput, cancellationToken);
                 _auditTrail.Record("Defender", "UpdateAndScan", "MpCmdRun", "Success", "Triggered signature update and quick scan");
                 return output;
-            });
+            }, cancellationToken);
         }
     }
 }

@@ -102,8 +102,8 @@ namespace WinCenter.Cli
             Console.WriteLine("  WinCenter.exe tools fetch <id|triage-pack|ad-pack|all> [--dest <dir>] [--force]");
             Console.WriteLine("                                               Download a single tool, pack, or full bundle");
             Console.WriteLine("  WinCenter.exe tools launch <id> [--admin]    Launch an installed tool");
-            Console.WriteLine("  WinCenter.exe audit defender [--fix] [--skip-exclusions]");
-            Console.WriteLine("                                               Audit and optionally repair Windows Defender");
+            Console.WriteLine("  WinCenter.exe audit defender [--fix] [--skip-exclusions] [--update-signatures] [--quick-scan]");
+            Console.WriteLine("                                               Audit and optionally repair/scan Windows Defender");
             Console.WriteLine("  WinCenter.exe audit registry [--hotspots] [--category <cat>] [--view 64|32|both]");
             Console.WriteLine("                               [--snapshot <file>] [--diff <baselineFile>]");
             Console.WriteLine("                               [--search <query>] [--root HKLM|HKCU|HKU] [--subkey <path>]");
@@ -336,6 +336,26 @@ namespace WinCenter.Cli
         {
             bool applyFix = HasFlag(args, "--fix");
             bool skipExclusions = HasFlag(args, "--skip-exclusions");
+            bool updateSigs = HasFlag(args, "--update-signatures");
+            bool quickScan = HasFlag(args, "--quick-scan");
+
+            if (updateSigs || quickScan)
+            {
+                if (updateSigs)
+                {
+                    session.Defender.UpdateSignaturesAsync(line => Console.WriteLine(line), CancellationToken.None)
+                        .GetAwaiter().GetResult();
+                }
+                if (quickScan)
+                {
+                    session.Defender.RunQuickScanAsync(line => Console.WriteLine(line), CancellationToken.None)
+                        .GetAwaiter().GetResult();
+                }
+                if (!applyFix && HasFlag(args, "--no-audit"))
+                {
+                    return 0;
+                }
+            }
 
             DefenderAuditReport report = session.Defender.RunAudit();
             Console.WriteLine(string.Format("Defender Audit ({0}) - Critical: {1}, Warning: {2}, Exclusions: {3}",

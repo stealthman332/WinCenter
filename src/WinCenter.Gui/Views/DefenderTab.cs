@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -47,8 +49,11 @@ namespace WinCenter.Gui.Views
         private readonly TextBox _logBox;
         private readonly Button _auditBtn;
         private readonly Button _fixBtn;
-        private readonly Button _scanBtn;
+        private readonly Button _updateSigsBtn;
+        private readonly Button _quickScanBtn;
+        private readonly Button _cancelMpBtn;
 
+        private CancellationTokenSource _mpCts;
         private DefenderAuditReport _lastReport;
         private List<DefenderFindingRow> _rows = new List<DefenderFindingRow>();
 
@@ -82,8 +87,25 @@ namespace WinCenter.Gui.Views
             _fixBtn.IsEnabled = false;
             _fixBtn.Click += async (s, e) => await RunFixAsync();
 
-            _scanBtn = ThemePalette.CreateButton("Update Signatures & Quick Scan");
-            _scanBtn.Click += async (s, e) => await RunUpdateAndScanAsync();
+            _updateSigsBtn = ThemePalette.CreateButton("Update Signatures");
+            _updateSigsBtn.Click += async (s, e) => await RunMpTaskAsync(
+                "Updating Defender signatures...",
+                (onLine, ct) => _session.Defender.UpdateSignaturesAsync(onLine, ct));
+
+            _quickScanBtn = ThemePalette.CreateButton("Quick Scan");
+            _quickScanBtn.Click += async (s, e) => await RunMpTaskAsync(
+                "Running Defender Quick Scan...",
+                (onLine, ct) => _session.Defender.RunQuickScanAsync(onLine, ct));
+
+            _cancelMpBtn = ThemePalette.CreateButton("Cancel Scan/Update", ThemePalette.Brush("#991B1B"));
+            _cancelMpBtn.IsEnabled = false;
+            _cancelMpBtn.Click += (s, e) =>
+            {
+                if (_mpCts != null)
+                {
+                    _mpCts.Cancel();
+                }
+            };
 
             Button selectIssuesBtn = ThemePalette.CreateButton("Select Issues");
             selectIssuesBtn.Click += (s, e) => SetSelectionForAll(true);
@@ -114,7 +136,9 @@ namespace WinCenter.Gui.Views
 
             btnRow.Children.Add(_auditBtn);
             btnRow.Children.Add(_fixBtn);
-            btnRow.Children.Add(_scanBtn);
+            btnRow.Children.Add(_updateSigsBtn);
+            btnRow.Children.Add(_quickScanBtn);
+            btnRow.Children.Add(_cancelMpBtn);
             btnRow.Children.Add(selectIssuesBtn);
             btnRow.Children.Add(clearSelBtn);
             btnRow.Children.Add(_onlyIssuesCheck);
@@ -284,28 +308,55 @@ namespace WinCenter.Gui.Views
             }
         }
 
-        private async System.Threading.Tasks.Task RunUpdateAndScanAsync()
+        private async Task RunMpTaskAsync(
+            string statusText,
+            Func<Action<string>, CancellationToken, Task<string>> operation)
         {
-            SetBusy(true);
-            _setStatus("Running MpCmdRun signature update and quick scan...");
-            _logBox.AppendText("Starting MpCmdRun -SignatureUpdate and -Scan -ScanType 1..." + Environment.NewLine);
+            if (_mpCts != null)
+            {
+                return;
+            }
+
+            _mpCts = new CancellationTokenSource();
+            SetBusy(true, cancellableMpTask: true);
+            _setStatus(statusText);
+            AppendLogLine("--- " + statusText + " ---");
+
             try
             {
-                string output = await _session.Defender.TriggerSignatureUpdateAndQuickScanAsync();
-                _logBox.AppendText(output + Environment.NewLine);
-                _logBox.ScrollToEnd();
+                await operation(
+                    line => Dispatcher.BeginInvoke(new Action(() => AppendLogLine(line))),
+                    _mpCts.Token);
+                AppendLogLine("--- Completed ---");
                 _setStatus("MpCmdRun finished.");
+                if (_onChanged != null) _onChanged();
+            }
+            catch (OperationCanceledException)
+            {
+                AppendLogLine("[Cancelled] MpCmdRun operation stopped.");
+                _setStatus("MpCmdRun cancelled.");
                 if (_onChanged != null) _onChanged();
             }
             catch (Exception ex)
             {
-                _logBox.AppendText("[MpCmdRun Error] " + ex.Message + Environment.NewLine);
+                AppendLogLine("[MpCmdRun Error] " + ex.Message);
                 _setStatus("MpCmdRun failed.");
             }
             finally
             {
+                if (_mpCts != null)
+                {
+                    _mpCts.Dispose();
+                    _mpCts = null;
+                }
                 SetBusy(false);
             }
+        }
+
+        private void AppendLogLine(string line)
+        {
+            _logBox.AppendText(line + Environment.NewLine);
+            _logBox.ScrollToEnd();
         }
 
         private void ApplyFilter()
@@ -336,10 +387,12 @@ namespace WinCenter.Gui.Views
             ApplyFilter();
         }
 
-        private void SetBusy(bool busy)
+        private void SetBusy(bool busy, bool cancellableMpTask = false)
         {
             _auditBtn.IsEnabled = !busy;
-            _scanBtn.IsEnabled = !busy;
+            _updateSigsBtn.IsEnabled = !busy;
+            _quickScanBtn.IsEnabled = !busy;
+            _cancelMpBtn.IsEnabled = busy && cancellableMpTask;
             _fixBtn.IsEnabled = !busy && _lastReport != null && _lastReport.Findings.Any(f => f.CanAutoFix);
         }
 
