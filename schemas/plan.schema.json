@@ -1,0 +1,329 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wincenter.local/schemas/plan.schema.json",
+  "title": "WinCenter 15-Minute Plan",
+  "description": "Shared schema consumed by the pregame setup portal and WinCenter.exe for competition runbooks, environment reference, credentials, checklists, and custom scripts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "planId",
+    "metadata",
+    "environment",
+    "checklist"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+(\\.[0-9]+)?$",
+      "description": "Semantic version of the plan schema (1.x)."
+    },
+    "planId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique identifier for this 15-Minute Plan."
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "author", "updatedUtc"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "author": { "type": "string", "minLength": 1 },
+        "competitionName": { "type": "string" },
+        "targetRoles": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/hostRole" },
+          "uniqueItems": true
+        },
+        "createdUtc": { "type": "string", "format": "date-time" },
+        "updatedUtc": { "type": "string", "format": "date-time" },
+        "notes": { "type": "string" }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "domainName": { "type": "string" },
+        "dnsServers": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "scoringEngineIps": {
+          "type": "array",
+          "description": "Critical scoring or white-team IPs/CIDRs pinned in UI and protected from accidental firewall blocks.",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "subnets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "cidr"],
+            "properties": {
+              "name": { "type": "string" },
+              "cidr": { "type": "string" },
+              "vlan": { "type": "string" },
+              "purpose": { "type": "string" }
+            }
+          }
+        },
+        "criticalHosts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["hostname", "ip"],
+            "properties": {
+              "hostname": { "type": "string" },
+              "ip": { "type": "string" },
+              "role": { "$ref": "#/$defs/hostRole" },
+              "os": { "type": "string" },
+              "scoredPorts": {
+                "type": "array",
+                "items": { "type": "integer", "minimum": 1, "maximum": 65535 }
+              },
+              "notes": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "variables": {
+      "type": "object",
+      "description": "Template values substituted for {{KEY}} placeholders in checklist commands and quick commands.",
+      "additionalProperties": { "type": "string" }
+    },
+    "credentials": {
+      "type": "array",
+      "description": "Sensitive entries kept strictly in memory after decrypting the vault.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "username", "secret"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "label": { "type": "string", "minLength": 1 },
+          "username": { "type": "string" },
+          "secret": { "type": "string" },
+          "scope": {
+            "type": "string",
+            "enum": ["Domain", "Local", "Service", "Portal", "Database", "Other"]
+          },
+          "targetHost": { "type": "string" },
+          "rotateOnStart": { "type": "boolean", "default": true },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+    "checklist": {
+      "type": "array",
+      "description": "Ordered sections of competition tasks; completion state is saved locally per host.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "steps"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "title": { "type": "string", "minLength": 1 },
+          "targetRoles": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/hostRole" }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "order", "title"],
+              "properties": {
+                "id": { "type": "string", "minLength": 1 },
+                "order": { "type": "integer", "minimum": 1 },
+                "title": { "type": "string", "minLength": 1 },
+                "description": { "type": "string" },
+                "priority": {
+                  "type": "string",
+                  "enum": ["critical", "high", "normal", "optional"],
+                  "default": "normal"
+                },
+                "targetRoles": {
+                  "type": "array",
+                  "items": { "$ref": "#/$defs/hostRole" }
+                },
+                "commands": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "linkedActions": {
+                  "type": "array",
+                  "items": { "$ref": "#/$defs/linkedAction" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "customScripts": {
+      "type": "array",
+      "description": "User-contributed PowerShell scripts bundled inside the plan or pulled once on login.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "source"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "category": { "type": "string", "default": "Custom" },
+          "description": { "type": "string" },
+          "privilege": {
+            "type": "string",
+            "enum": ["user", "admin", "system"],
+            "default": "admin"
+          },
+          "risk": {
+            "type": "string",
+            "enum": ["audit", "mutating"],
+            "default": "mutating"
+          },
+          "source": {
+            "type": "string",
+            "enum": ["inline", "url"]
+          },
+          "content": {
+            "type": "string",
+            "description": "PowerShell script source when source is inline."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "HTTPS URL fetched once during login sync when source is url."
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[A-Fa-f0-9]{64}$"
+          },
+          "parameters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "type"],
+              "properties": {
+                "name": { "type": "string", "minLength": 1 },
+                "type": {
+                  "type": "string",
+                  "enum": ["string", "int", "bool", "choice"]
+                },
+                "defaultValue": { "type": "string" },
+                "choices": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "required": { "type": "boolean", "default": false },
+                "description": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "quickCommands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "shell", "command"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "label": { "type": "string", "minLength": 1 },
+          "category": { "type": "string" },
+          "shell": { "type": "string", "enum": ["powershell", "cmd"] },
+          "command": { "type": "string", "minLength": 1 },
+          "requiresAdmin": { "type": "boolean", "default": false },
+          "targetRoles": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/hostRole" }
+          }
+        }
+      }
+    },
+    "ruleOverrides": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "expectedDefenderExclusions": {
+          "type": "array",
+          "description": "Known legitimate Defender exclusions so audit/fix skips them unless forced.",
+          "items": { "type": "string" }
+        },
+        "extraRegistryHotspots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "path"],
+            "properties": {
+              "name": { "type": "string" },
+              "path": { "type": "string" },
+              "category": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "description": "Reserved namespace for future forward-compatible fields.",
+      "additionalProperties": true
+    }
+  },
+  "$defs": {
+    "hostRole": {
+      "type": "string",
+      "enum": [
+        "General",
+        "Workstation",
+        "MemberServer",
+        "DomainController",
+        "WebIIS",
+        "DatabaseMSSQL",
+        "DNS",
+        "FileSMB"
+      ]
+    },
+    "linkedAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "type"],
+      "properties": {
+        "label": { "type": "string", "minLength": 1 },
+        "type": {
+          "type": "string",
+          "enum": [
+            "script",
+            "defenderAudit",
+            "defenderFix",
+            "userAudit",
+            "serviceAudit",
+            "registryHotspots",
+            "firewallGuard",
+            "jjCommand",
+            "toolFetch",
+            "toolLaunch"
+          ]
+        },
+        "target": {
+          "type": "string",
+          "description": "Identifier such as script ID, service name, jj subcommand, or tool ID."
+        },
+        "args": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "requiresAdmin": { "type": "boolean", "default": true }
+      }
+    }
+  }
+}

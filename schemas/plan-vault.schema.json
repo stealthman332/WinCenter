@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wincenter.local/schemas/plan-vault.schema.json",
+  "title": "WinCenter Encrypted Plan Vault",
+  "description": "Client-side encrypted envelope storing a user's 15-Minute Plan for safe hosting on GitHub Pages or static repositories.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "formatVersion",
+    "username",
+    "kdf",
+    "cipher",
+    "updatedUtc"
+  ],
+  "properties": {
+    "formatVersion": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "username": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Account identifier combined with passphrase during key derivation."
+    },
+    "kdf": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "saltB64", "iterations"],
+      "properties": {
+        "algorithm": {
+          "type": "string",
+          "const": "PBKDF2-HMAC-SHA256"
+        },
+        "saltB64": {
+          "type": "string",
+          "minLength": 16,
+          "description": "Base64-encoded 16-byte or larger random salt."
+        },
+        "iterations": {
+          "type": "integer",
+          "minimum": 100000,
+          "default": 210000
+        }
+      }
+    },
+    "cipher": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "ivB64", "ciphertextB64", "hmacB64"],
+      "properties": {
+        "algorithm": {
+          "type": "string",
+          "const": "AES-256-CBC-HMAC-SHA256",
+          "description": "Encrypt-then-MAC using independent 256-bit encryption and HMAC keys derived from KDF output."
+        },
+        "ivB64": {
+          "type": "string",
+          "minLength": 16,
+          "description": "Base64-encoded 16-byte random IV."
+        },
+        "ciphertextB64": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Base64-encoded PKCS7-padded AES-256-CBC ciphertext of UTF-8 plan JSON."
+        },
+        "hmacB64": {
+          "type": "string",
+          "minLength": 32,
+          "description": "Base64-encoded HMAC-SHA256 tag over formatVersion|username|salt|iterations|iv|ciphertext."
+        }
+      }
+    },
+    "updatedUtc": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wincenter.local/schemas/tools-manifest.schema.json",
+  "title": "WinCenter Toolkit and Resource Manifest",
+  "description": "Defines full toolkit archives, lightweight packs, and individual tool entries for download, selective ZIP extraction, local detection, and launch.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "defaultRootDir", "bundles", "packs", "tools"],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+(\\.[0-9]+)?$"
+    },
+    "defaultRootDir": {
+      "type": "string",
+      "description": "Default extraction and local lookup directory on target hosts."
+    },
+    "bundles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "archiveUrl", "targetDir"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "description": { "type": "string" },
+          "archiveUrl": { "type": "string", "format": "uri" },
+          "targetDir": { "type": "string" },
+          "stripSingleTopLevelDir": { "type": "boolean", "default": true },
+          "sha256": { "type": "string", "pattern": "^[A-Fa-f0-9]{64}$" }
+        }
+      }
+    },
+    "packs": {
+      "type": "array",
+      "description": "Curated subsets of individual tools for bandwidth-constrained deployments.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "toolIds"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "description": { "type": "string" },
+          "toolIds": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 },
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "tools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "category", "installMode", "relativePath"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "category": {
+            "type": "string",
+            "enum": [
+              "Core",
+              "Sysinternals",
+              "Network",
+              "ActiveDirectory",
+              "Forensics",
+              "SIEM",
+              "Scripts",
+              "Utilities"
+            ]
+          },
+          "description": { "type": "string" },
+          "installMode": {
+            "type": "string",
+            "enum": ["portable", "installer", "archive", "script", "msi"]
+          },
+          "relativePath": {
+            "type": "string",
+            "description": "Path relative to defaultRootDir when extracted or detected locally."
+          },
+          "absoluteTargetPath": {
+            "type": "string",
+            "description": "Optional fixed deployment path (for example C:\\Windows\\System32\\jj.exe)."
+          },
+          "downloadUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Direct download URL for fetching this single file without pulling a full bundle."
+          },
+          "archiveBundleId": {
+            "type": "string",
+            "description": "Bundle ID containing this entry when selective HTTP Range extraction is used."
+          },
+          "archiveEntryPath": {
+            "type": "string",
+            "description": "Relative entry path inside the bundle ZIP archive."
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[A-Fa-f0-9]{64}$"
+          },
+          "requiresAdmin": {
+            "type": "boolean",
+            "default": false
+          },
+          "isCli": {
+            "type": "boolean",
+            "default": false,
+            "description": "True for console tools that should launch inside an interactive shell in the tool directory."
+          },
+          "defaultLaunchArgs": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

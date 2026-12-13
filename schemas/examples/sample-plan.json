@@ -1,0 +1,229 @@
+{
+  "schemaVersion": "1.0.0",
+  "planId": "example-windows-dc-15min",
+  "metadata": {
+    "title": "Windows Domain Controller & Core Services 15-Minute Plan",
+    "author": "example-blue-member",
+    "competitionName": "CCDC Practice Environment",
+    "targetRoles": ["DomainController", "DNS", "General"],
+    "createdUtc": "2026-12-12T18:00:00Z",
+    "updatedUtc": "2026-12-12T18:00:00Z",
+    "notes": "Sample reference plan illustrating WinCenter checklist links, scoring safeguards, and custom scripts."
+  },
+  "environment": {
+    "domainName": "corp.example.local",
+    "dnsServers": ["10.0.10.10"],
+    "scoringEngineIps": ["172.16.100.50", "172.16.100.51"],
+    "subnets": [
+      {
+        "name": "Internal Server VLAN",
+        "cidr": "10.0.10.0/24",
+        "vlan": "10",
+        "purpose": "Domain Controllers, Web, Database"
+      },
+      {
+        "name": "Workstation VLAN",
+        "cidr": "10.0.20.0/24",
+        "vlan": "20",
+        "purpose": "Windows 10/11 User Endpoints"
+      }
+    ],
+    "criticalHosts": [
+      {
+        "hostname": "DC01",
+        "ip": "10.0.10.10",
+        "role": "DomainController",
+        "os": "Windows Server 2022",
+        "scoredPorts": [53, 88, 389, 636],
+        "notes": "Primary AD DS and DNS"
+      },
+      {
+        "hostname": "SIEM01",
+        "ip": "10.0.10.25",
+        "role": "MemberServer",
+        "os": "Linux",
+        "scoredPorts": [9200, 8080],
+        "notes": "Team ELK / Wazuh receiver"
+      }
+    ]
+  },
+  "variables": {
+    "DC_IP": "10.0.10.10",
+    "SIEM_IP": "10.0.10.25",
+    "SIEM_SHARE_PORT": "8080"
+  },
+  "credentials": [
+    {
+      "id": "cred-default-admin",
+      "label": "Initial Local/Domain Admin (Example Only)",
+      "username": "Administrator",
+      "secret": "REPLACE_WITH_COMP_PASSWORD",
+      "scope": "Domain",
+      "targetHost": "DC01",
+      "rotateOnStart": true,
+      "notes": "Rotate immediately in step 1."
+    }
+  ],
+  "checklist": [
+    {
+      "id": "phase-0-triage",
+      "title": "Minutes 0-5: Baseline, Tooling, and Access Audit",
+      "targetRoles": ["General", "DomainController"],
+      "steps": [
+        {
+          "id": "step-fetch-jj",
+          "order": 1,
+          "title": "Ensure jj.exe and core triage pack are available",
+          "description": "Deploy jj.exe to System32 and fetch lightweight portable triage tools if bandwidth allows.",
+          "priority": "critical",
+          "linkedActions": [
+            {
+              "label": "Fetch Quick Triage Pack",
+              "type": "toolFetch",
+              "target": "triage-pack",
+              "requiresAdmin": true
+            }
+          ]
+        },
+        {
+          "id": "step-audit-users",
+          "order": 2,
+          "title": "Audit direct and indirect Domain Admins",
+          "description": "Resolve nested group inheritance paths to Domain Admins, Enterprise Admins, and local Administrators.",
+          "priority": "critical",
+          "targetRoles": ["DomainController", "MemberServer"],
+          "linkedActions": [
+            {
+              "label": "Run Privilege Path Audit",
+              "type": "userAudit",
+              "args": ["--paths"],
+              "requiresAdmin": false
+            }
+          ]
+        },
+        {
+          "id": "step-jj-enum",
+          "order": 3,
+          "title": "Run jj system enumeration and port scan",
+          "description": "Check listening ports, autoruns, local admins, and unsigned System32 binaries.",
+          "priority": "high",
+          "linkedActions": [
+            {
+              "label": "Run jj enum",
+              "type": "jjCommand",
+              "target": "enum",
+              "requiresAdmin": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-1-hardening",
+      "title": "Minutes 5-15: Defender, Firewall, and Telemetry",
+      "targetRoles": ["General", "DomainController", "DNS"],
+      "steps": [
+        {
+          "id": "step-defender-audit",
+          "order": 1,
+          "title": "Audit and restore Windows Defender layers",
+          "description": "Inspect policy keys, exclusions, WinDefend/WdFilter service SDDLs, and IFEO blocks before applying Shieldsup fixes.",
+          "priority": "critical",
+          "linkedActions": [
+            {
+              "label": "Audit Defender Layers",
+              "type": "defenderAudit",
+              "requiresAdmin": true
+            },
+            {
+              "label": "Run Baseline Shieldsup Script",
+              "type": "script",
+              "target": "builtin-shieldsup",
+              "requiresAdmin": true
+            }
+          ]
+        },
+        {
+          "id": "step-firewall-guard",
+          "order": 2,
+          "title": "Verify scored ports and apply CCDC firewall baseline",
+          "description": "Ensure Scoring Engine IPs remain reachable and enable only required CCDC-* service rules.",
+          "priority": "critical",
+          "linkedActions": [
+            {
+              "label": "Open Firewall & Service Guard",
+              "type": "firewallGuard",
+              "requiresAdmin": true
+            },
+            {
+              "label": "Run Wirewall Baseline Script",
+              "type": "script",
+              "target": "builtin-wirewall",
+              "requiresAdmin": true
+            }
+          ]
+        },
+        {
+          "id": "step-siem-beats",
+          "order": 3,
+          "title": "Enroll Sysmon and Windows Beats to SIEM",
+          "description": "Use jj elk beats against the team SIEM server.",
+          "priority": "normal",
+          "commands": [
+            "jj elk beats -i {{SIEM_IP}} -p {{SIEM_SHARE_PORT}}"
+          ],
+          "linkedActions": [
+            {
+              "label": "Deploy Beats via jj",
+              "type": "jjCommand",
+              "target": "elk",
+              "args": ["beats", "-i", "{{SIEM_IP}}", "-p", "{{SIEM_SHARE_PORT}}"],
+              "requiresAdmin": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "customScripts": [
+    {
+      "id": "custom-audit-dns-dll",
+      "name": "Check DNS ServerLevelPluginDll",
+      "category": "DNS",
+      "description": "Checks for suspicious DNS ServerLevelPluginDll registry persistence on Domain Controllers.",
+      "privilege": "admin",
+      "risk": "audit",
+      "source": "inline",
+      "content": "Get-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\DNS\\Parameters' -Name 'ServerLevelPluginDll' -ErrorAction SilentlyContinue"
+    }
+  ],
+  "quickCommands": [
+    {
+      "id": "qcmd-sessions",
+      "label": "List Active User Sessions",
+      "category": "Triage",
+      "shell": "cmd",
+      "command": "query user",
+      "requiresAdmin": false
+    },
+    {
+      "id": "qcmd-repadmin",
+      "label": "Check AD Replication Health",
+      "category": "DomainController",
+      "shell": "cmd",
+      "command": "repadmin /replsummary",
+      "requiresAdmin": true,
+      "targetRoles": ["DomainController"]
+    }
+  ],
+  "ruleOverrides": {
+    "expectedDefenderExclusions": [],
+    "extraRegistryHotspots": [
+      {
+        "name": "DNS ServerLevelPluginDll",
+        "path": "HKLM\\SYSTEM\\CurrentControlSet\\Services\\DNS\\Parameters",
+        "category": "Persistence"
+      }
+    ]
+  }
+}
