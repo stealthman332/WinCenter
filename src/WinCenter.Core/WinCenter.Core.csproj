@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <ProjectGuid>{11111111-1111-4111-8111-111111111101}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <RootNamespace>WinCenter.Core</RootNamespace>
+    <AssemblyName>WinCenter.Core</AssemblyName>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Management" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Web.Extensions" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Runtime\AppPaths.cs" />
+    <Compile Include="Runtime\JsonHelper.cs" />
+    <Compile Include="Host\HostContext.cs" />
+    <Compile Include="Host\HostProbeEngine.cs" />
+    <Compile Include="Security\PrivilegeManager.cs" />
+    <Compile Include="Logging\AuditRecord.cs" />
+    <Compile Include="Logging\AuditTrailService.cs" />
+    <Compile Include="Logging\SnapshotManager.cs" />
+    <Compile Include="Scripts\ScriptModels.cs" />
+    <Compile Include="Scripts\ScriptParser.cs" />
+    <Compile Include="Scripts\PowerShellRunner.cs" />
+    <Compile Include="Tools\ToolsManifest.cs" />
+    <Compile Include="Tools\Crc32Helper.cs" />
+    <Compile Include="Tools\RangeZipExtractor.cs" />
+    <Compile Include="Tools\ToolDownloader.cs" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

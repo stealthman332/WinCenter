@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <ProjectGuid>{11111111-1111-4111-8111-111111111105}</ProjectGuid>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>WinCenter.App</RootNamespace>
+    <AssemblyName>WinCenter</AssemblyName>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <EmbeddedAssemblyDir>obj\$(Configuration)\EmbeddedAssemblies\</EmbeddedAssemblyDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\WinCenter.Core\WinCenter.Core.csproj">
+      <Project>{11111111-1111-4111-8111-111111111101}</Project>
+      <Name>WinCenter.Core</Name>
+      <Private>False</Private>
+    </ProjectReference>
+    <ProjectReference Include="..\WinCenter.Modules\WinCenter.Modules.csproj">
+      <Project>{11111111-1111-4111-8111-111111111102}</Project>
+      <Name>WinCenter.Modules</Name>
+      <Private>False</Private>
+    </ProjectReference>
+    <ProjectReference Include="..\WinCenter.Cli\WinCenter.Cli.csproj">
+      <Project>{11111111-1111-4111-8111-111111111103}</Project>
+      <Name>WinCenter.Cli</Name>
+      <Private>False</Private>
+    </ProjectReference>
+    <ProjectReference Include="..\WinCenter.Gui\WinCenter.Gui.csproj">
+      <Project>{11111111-1111-4111-8111-111111111104}</Project>
+      <Name>WinCenter.Gui</Name>
+      <Private>False</Private>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="EmbeddedAssemblyLoader.cs" />
+    <Compile Include="EntryRouter.cs" />
+    <Compile Include="Program.cs" />
+    <None Include="app.manifest" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(EmbeddedAssemblyDir)WinCenter.Core.dll.gz">
+      <LogicalName>WinCenter.App.Embedded.WinCenter.Core.dll.gz</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(EmbeddedAssemblyDir)WinCenter.Modules.dll.gz">
+      <LogicalName>WinCenter.App.Embedded.WinCenter.Modules.dll.gz</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(EmbeddedAssemblyDir)WinCenter.Cli.dll.gz">
+      <LogicalName>WinCenter.App.Embedded.WinCenter.Cli.dll.gz</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(EmbeddedAssemblyDir)WinCenter.Gui.dll.gz">
+      <LogicalName>WinCenter.App.Embedded.WinCenter.Gui.dll.gz</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+  <Target Name="PackEmbeddedAssemblies" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveProjectReferences">
+    <MakeDir Directories="$(EmbeddedAssemblyDir)" />
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -Command &quot;$outDir='$(EmbeddedAssemblyDir)'.TrimEnd('\'); $sources=@('$(MSBuildProjectDirectory)\..\WinCenter.Core\bin\$(Configuration)\WinCenter.Core.dll','$(MSBuildProjectDirectory)\..\WinCenter.Modules\bin\$(Configuration)\WinCenter.Modules.dll','$(MSBuildProjectDirectory)\..\WinCenter.Cli\bin\$(Configuration)\WinCenter.Cli.dll','$(MSBuildProjectDirectory)\..\WinCenter.Gui\bin\$(Configuration)\WinCenter.Gui.dll'); foreach($s in $sources){ $full=[System.IO.Path]::GetFullPath($s); if(!(Test-Path $full)){ throw ('Missing assembly: ' + $full) }; $dest=Join-Path $outDir ([System.IO.Path]::GetFileName($full) + '.gz'); $in=[System.IO.File]::OpenRead($full); $out=[System.IO.File]::Create($dest); $gz=New-Object System.IO.Compression.GZipStream($out,[System.IO.Compression.CompressionMode]::Compress); $in.CopyTo($gz); $gz.Dispose(); $out.Dispose(); $in.Dispose() }&quot;" />
+  </Target>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

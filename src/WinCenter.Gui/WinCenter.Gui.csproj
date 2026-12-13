@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <ProjectGuid>{11111111-1111-4111-8111-111111111104}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <RootNamespace>WinCenter.Gui</RootNamespace>
+    <AssemblyName>WinCenter.Gui</AssemblyName>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="PresentationCore" Condition="'$(UseRuntimeWpfHintPaths)' != 'true'" />
+    <Reference Include="PresentationFramework" Condition="'$(UseRuntimeWpfHintPaths)' != 'true'" />
+    <Reference Include="WindowsBase" Condition="'$(UseRuntimeWpfHintPaths)' != 'true'" />
+    <Reference Include="PresentationCore" Condition="'$(UseRuntimeWpfHintPaths)' == 'true'">
+      <HintPath>$(SystemRoot)\Microsoft.NET\Framework64\v4.0.30319\WPF\PresentationCore.dll</HintPath>
+    </Reference>
+    <Reference Include="PresentationFramework" Condition="'$(UseRuntimeWpfHintPaths)' == 'true'">
+      <HintPath>$(SystemRoot)\Microsoft.NET\Framework64\v4.0.30319\WPF\PresentationFramework.dll</HintPath>
+    </Reference>
+    <Reference Include="WindowsBase" Condition="'$(UseRuntimeWpfHintPaths)' == 'true'">
+      <HintPath>$(SystemRoot)\Microsoft.NET\Framework64\v4.0.30319\WPF\WindowsBase.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\WinCenter.Core\WinCenter.Core.csproj">
+      <Project>{11111111-1111-4111-8111-111111111101}</Project>
+      <Name>WinCenter.Core</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\WinCenter.Modules\WinCenter.Modules.csproj">
+      <Project>{11111111-1111-4111-8111-111111111102}</Project>
+      <Name>WinCenter.Modules</Name>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="ThemePalette.cs" />
+    <Compile Include="Views\OverviewTab.cs" />
+    <Compile Include="Views\ScriptsTab.cs" />
+    <Compile Include="Views\ToolkitTab.cs" />
+    <Compile Include="MainWindow.cs" />
+    <Compile Include="GuiApplication.cs" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

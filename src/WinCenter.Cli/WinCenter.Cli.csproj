@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <ProjectGuid>{11111111-1111-4111-8111-111111111103}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <RootNamespace>WinCenter.Cli</RootNamespace>
+    <AssemblyName>WinCenter.Cli</AssemblyName>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\WinCenter.Core\WinCenter.Core.csproj">
+      <Project>{11111111-1111-4111-8111-111111111101}</Project>
+      <Name>WinCenter.Core</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\WinCenter.Modules\WinCenter.Modules.csproj">
+      <Project>{11111111-1111-4111-8111-111111111102}</Project>
+      <Name>WinCenter.Modules</Name>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="CliApplication.cs" />
+    <Compile Include="TuiMenu.cs" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>
