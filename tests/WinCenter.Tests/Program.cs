@@ -6,13 +6,19 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Win32;
 using WinCenter.Cli;
+using WinCenter.Core.Defender;
 using WinCenter.Core.Host;
 using WinCenter.Core.Logging;
+using WinCenter.Core.Registry;
 using WinCenter.Core.Runtime;
 using WinCenter.Core.Scripts;
+using WinCenter.Core.Security;
 using WinCenter.Core.Tools;
 using WinCenter.Modules.Contracts;
+using WinCenter.Modules.Defender;
+using WinCenter.Modules.Registry;
 using WinCenter.Modules.Scripts;
 using WinCenter.Modules.Toolkit;
 
@@ -59,6 +65,9 @@ namespace WinCenter.Tests
             RunTest("ToolkitModule loads manifest, packs, presence check, and CLI shell launch", TestToolkitModule);
             RunTest("ScriptsModule preserves added local scripts on Reload and executes scripts", TestScriptsExecution);
             RunTest("HostProbeEngine normalizes Windows 11 25H2 and Server names", TestHostOsNormalization);
+            RunTest("FileTrustHelper verifies signed binaries and flags indicators", TestFileTrustHelper);
+            RunTest("RegistryInspector scans hotspots, searches, exports .reg, and diffs snapshots", TestRegistryInspectorAndDiff);
+            RunTest("DefenderModule audits host layers, exclusions, and service SDDLs", TestDefenderAuditor);
             RunTest("CliApplication handles commands cleanly", TestCliCommands);
 
             Console.WriteLine();
@@ -396,6 +405,115 @@ namespace WinCenter.Tests
                 "Build 19045 must stay Windows 10.");
         }
 
+        private static void TestFileTrustHelper()
+        {
+            string cmdPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
+            FileTrustAssessment signed = FileTrustHelper.AssessCommandString("\"" + cmdPath + "\" /c echo ok");
+            Assert(signed.FileExists, "Expected cmd.exe to exist.");
+            Assert(signed.SignatureStatus == SignatureStatus.SignedTrusted, "Expected cmd.exe to be SignedTrusted, got " + signed.SignatureStatus);
+
+            FileTrustAssessment suspicious = FileTrustHelper.AssessCommandString(@"C:\Users\Public\evil.exe -enc SQBFAFgA");
+            Assert(suspicious.HasSuspiciousIndicator, "Expected suspicious indicator flag.");
+            Assert(suspicious.SignatureStatus == SignatureStatus.MissingFile, "Expected missing file status.");
+        }
+
+        private static void TestRegistryInspectorAndDiff()
+        {
+            string dir = CreateTempDir();
+            string tempRegSubKey = @"Software\WinCenterTest_" + Guid.NewGuid().ToString("N");
+            try
+            {
+                var inspector = new RegistryInspector();
+                RegistryKeyInspection ntInfo = inspector.InspectKey("HKLM", @"SOFTWARE\Microsoft\Windows NT\CurrentVersion", RegistryView.Registry64);
+                Assert(ntInfo.Exists && !ntInfo.AccessDenied, "Expected CurrentVersion key to be readable.");
+                Assert(ntInfo.Values.Any(v => v.Name.Equals("CurrentBuildNumber", StringComparison.OrdinalIgnoreCase)),
+                    "Expected CurrentBuildNumber value.");
+
+                using (RegistryKey root = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(tempRegSubKey))
+                using (RegistryKey child = root.CreateSubKey("NotepadTest"))
+                {
+                    root.SetValue("RunEntry", @"C:\Users\Public\bad.exe");
+                    child.SetValue("Debugger", @"C:\Temp\hijack.exe");
+                }
+
+                var config = new RegistryHotspotConfig
+                {
+                    hotspots = new List<RegistryHotspotRule>
+                    {
+                        new RegistryHotspotRule
+                        {
+                            id = "test-hotspot",
+                            name = "Test Hotspot",
+                            category = "IFEO",
+                            hive = "HKCU",
+                            subKey = tempRegSubKey,
+                            includeSubKeys = true,
+                            checkBothViews = false,
+                            inspectBinaryValues = true
+                        }
+                    }
+                };
+
+                IList<RegistryHotspotFinding> findings = inspector.ScanHotspots(config, true, false, null);
+                Assert(findings.Any(f => f.ValueName == "Debugger" && f.Risk == "Critical"),
+                    "Expected Critical Debugger IFEO finding in test subtree.");
+
+                IList<RegistryHotspotFinding> searchHits = inspector.Search("HKCU", tempRegSubKey, RegistryView.Registry64, "hijack", 20, CancellationToken.None);
+                Assert(searchHits.Count == 1, "Expected 1 search hit for 'hijack'.");
+
+                string regBackup = inspector.ExportKeyRegBackup("HKCU", tempRegSubKey, RegistryView.Registry64, dir);
+                Assert(File.Exists(regBackup), "Expected .reg backup file.");
+                string regText = File.ReadAllText(regBackup, Encoding.Unicode);
+                Assert(regText.Contains("Windows Registry Editor Version 5.00"), "Invalid .reg backup header.");
+
+                RegistrySnapshot snap1 = inspector.CaptureHotspotSnapshot(config, "TESTHOST");
+                using (RegistryKey root = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(tempRegSubKey, true))
+                {
+                    root.SetValue("RunEntry", @"C:\Windows\System32\cmd.exe");
+                    root.SetValue("ExtraValue", "new-entry");
+                }
+                RegistrySnapshot snap2 = inspector.CaptureHotspotSnapshot(config, "TESTHOST");
+                IList<RegistryDiffItem> diffs = RegistryInspector.DiffSnapshots(snap1, snap2);
+                Assert(diffs.Any(d => d.Kind == RegistryDiffKind.Modified && d.ValueName == "RunEntry"), "Expected Modified diff.");
+                Assert(diffs.Any(d => d.Kind == RegistryDiffKind.Added && d.ValueName == "ExtraValue"), "Expected Added diff.");
+            }
+            finally
+            {
+                try { Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(tempRegSubKey, false); } catch { }
+                DeleteTempDir(dir);
+            }
+        }
+
+        private static void TestDefenderAuditor()
+        {
+            string dir = CreateTempDir();
+            try
+            {
+                var paths = new AppPaths(dir);
+                var audit = new AuditTrailService(paths, "TESTHOST");
+                var snapshots = new SnapshotManager(paths);
+                var defender = new DefenderModule(audit, snapshots);
+
+                DefenderAuditReport report = defender.RunAudit();
+                Assert(report.Findings.Any(f => f.Layer == "Service"), "Expected Defender service checks.");
+                Assert(report.Findings.Any(f => f.Layer == "PolicyRegistry"), "Expected PolicyRegistry checks.");
+                Assert(report.Findings.Any(f => f.Layer == "TamperProtection"), "Expected TamperProtection check.");
+
+                Assert(DefenderAuditor.IsHighRiskExclusion("Paths", @"C:\"), "Root drive exclusion should be flagged high risk.");
+                Assert(DefenderAuditor.IsHighRiskExclusion("Extensions", ".exe"), ".exe exclusion should be flagged high risk.");
+                Assert(!DefenderAuditor.IsHighRiskExclusion("Paths", @"D:\ScoringApp\Data"), "Normal scoped folder should not be high risk.");
+
+                const string healthySddl = "D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)";
+                const string tamperedSddl = "D:(D;;WP;;;BA)(A;;CCLCSWRPWPDTLOCRRC;;;SY)";
+                Assert(!DefenderAuditor.IsServiceSddlTampered(healthySddl), "Healthy SDDL flagged as tampered.");
+                Assert(DefenderAuditor.IsServiceSddlTampered(tamperedSddl), "Tampered SDDL denying Administrators not detected.");
+            }
+            finally
+            {
+                DeleteTempDir(dir);
+            }
+        }
+
         private static void TestCliCommands()
         {
             string dir = CreateTempDir();
@@ -406,6 +524,8 @@ namespace WinCenter.Tests
                 Assert(CliApplication.RunWithSession(session, new[] { "info" }) == 0, "info failed.");
                 Assert(CliApplication.RunWithSession(session, new[] { "scripts", "list" }) == 0, "scripts list failed.");
                 Assert(CliApplication.RunWithSession(session, new[] { "tools", "list" }) == 0, "tools list failed.");
+                Assert(CliApplication.RunWithSession(session, new[] { "audit", "defender" }) == 0, "audit defender failed.");
+                Assert(CliApplication.RunWithSession(session, new[] { "audit", "registry", "--hotspots", "--category", "Policies" }) == 0, "audit registry failed.");
                 Assert(CliApplication.RunWithSession(session, new[] { "unknown-cmd" }) == 2, "Expected exit code 2 for unknown command.");
             }
             finally
