@@ -38,7 +38,7 @@ namespace WinCenter.Core.Runtime
                 Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
                 "WinCenter");
 
-            if (CanWriteDirectory(programData))
+            if (CanUseDataRoot(programData))
             {
                 return programData;
             }
@@ -46,6 +46,34 @@ namespace WinCenter.Core.Runtime
             return Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "WinCenter");
+        }
+
+        private static bool CanUseDataRoot(string root)
+        {
+            if (!CanWriteDirectory(root) ||
+                !CanWriteDirectory(Path.Combine(root, "logs")) ||
+                !CanWriteDirectory(Path.Combine(root, "state")))
+            {
+                return false;
+            }
+
+            // If an elevated session previously created log files in ProgramData,
+            // verify the current user also has append access before selecting ProgramData.
+            string logsDir = Path.Combine(root, "logs");
+            try
+            {
+                foreach (string existingLog in Directory.GetFiles(logsDir, "actions-*.*"))
+                {
+                    using (new FileStream(existingLog, FileMode.Append, FileAccess.Write, FileShare.ReadWrite))
+                    {
+                    }
+                }
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         private static bool CanWriteDirectory(string path)
