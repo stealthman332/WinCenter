@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
+using WinCenter.Core.Defender;
 using WinCenter.Core.Logging;
+using WinCenter.Core.Registry;
 using WinCenter.Core.Scripts;
 using WinCenter.Core.Tools;
 using WinCenter.Modules.Contracts;
@@ -19,7 +22,7 @@ namespace WinCenter.Cli
             while (true)
             {
                 Console.WriteLine();
-                Console.WriteLine("=== WinCenter v0.1.0 (Console / Server Core Mode) ===");
+                Console.WriteLine("=== WinCenter v0.2.0 (Console / Server Core Mode) ===");
                 Console.WriteLine(string.Format("Host: {0} | User: {1} | Tier: {2}",
                     session.Host.Hostname,
                     session.Host.CurrentUser,
@@ -27,7 +30,9 @@ namespace WinCenter.Cli
                 Console.WriteLine("1. Host Overview");
                 Console.WriteLine("2. Run PowerShell Script");
                 Console.WriteLine("3. Toolkit & jj.exe Manager");
-                Console.WriteLine("4. View Recent Action Logs");
+                Console.WriteLine("4. Windows Defender Audit & Fix");
+                Console.WriteLine("5. Registry Hotspots & Snapshot/Diff");
+                Console.WriteLine("6. View Recent Action Logs");
                 Console.WriteLine("0. Exit");
                 Console.Write("Select option: ");
 
@@ -46,6 +51,12 @@ namespace WinCenter.Cli
                         RunToolsSubmenu(session);
                         break;
                     case "4":
+                        RunDefenderSubmenu(session);
+                        break;
+                    case "5":
+                        RunRegistrySubmenu(session);
+                        break;
+                    case "6":
                         ShowLogs(session);
                         break;
                     case "0":
@@ -200,6 +211,84 @@ namespace WinCenter.Cli
             catch (Exception ex)
             {
                 Console.WriteLine("Toolkit error: " + ex.Message);
+            }
+        }
+
+        private static void RunDefenderSubmenu(WinCenterSession session)
+        {
+            try
+            {
+                DefenderAuditReport report = session.Defender.RunAudit();
+                Console.WriteLine(string.Format("Defender Audit: Critical={0}, Warning={1}, Exclusions={2}",
+                    report.CriticalCount, report.WarningCount, report.ExclusionCount));
+
+                foreach (DefenderFinding f in report.Findings.Where(x => x.Severity != DefenderSeverity.Ok))
+                {
+                    Console.WriteLine(string.Format("  [{0,-8}] {1} ({2}): {3}",
+                        f.Severity, f.Name, f.Layer, f.Actual));
+                }
+
+                if (report.Findings.Any(f => f.CanAutoFix && f.IsSelectedForFix))
+                {
+                    Console.Write("Apply automatic Defender fixes (with backup)? (y/n) [default: n]: ");
+                    string ans = (Console.ReadLine() ?? string.Empty).Trim();
+                    if (ans.Equals("y", StringComparison.OrdinalIgnoreCase))
+                    {
+                        DefenderRemediationResult res = session.Defender.ApplySelectedFixes(report.Findings);
+                        foreach (string msg in res.Messages)
+                        {
+                            Console.WriteLine("  " + msg);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Defender audit error: " + ex.Message);
+            }
+        }
+
+        private static void RunRegistrySubmenu(WinCenterSession session)
+        {
+            Console.WriteLine("  [1] Scan Security Hotspots (Warnings/Critical)");
+            Console.WriteLine("  [2] Save Hotspot Snapshot");
+            Console.WriteLine("  [3] Diff Current Hotspots Against Snapshot File");
+            Console.WriteLine("  [B] Back");
+            Console.Write("Choose action: ");
+
+            string choice = (Console.ReadLine() ?? string.Empty).Trim();
+            try
+            {
+                if (choice == "1")
+                {
+                    IList<RegistryHotspotFinding> findings = session.Registry.ScanHotspots();
+                    Console.WriteLine("Total hotspot items: " + findings.Count);
+                    foreach (RegistryHotspotFinding f in findings.Where(x => x.Risk != "Info"))
+                    {
+                        Console.WriteLine(string.Format("  [{0}] {1}\\{2} -> {3} = {4} ({5})",
+                            f.Risk, f.Hive, f.KeyPath, f.ValueName, f.Data, f.BinaryStatus));
+                    }
+                }
+                else if (choice == "2")
+                {
+                    Console.WriteLine("Saved snapshot: " + session.Registry.SaveSnapshot());
+                }
+                else if (choice == "3")
+                {
+                    Console.Write("Enter baseline snapshot JSON path: ");
+                    string path = (Console.ReadLine() ?? string.Empty).Trim().Trim('"');
+                    IList<RegistryDiffItem> diffs = session.Registry.DiffAgainstSnapshotFile(path);
+                    Console.WriteLine("Differences found: " + diffs.Count);
+                    foreach (RegistryDiffItem d in diffs)
+                    {
+                        Console.WriteLine(string.Format("  [{0}] {1}\\{2} -> {3} ({4} -> {5})",
+                            d.Kind, d.Hive, d.KeyPath, d.ValueName, d.BaselineData ?? "-", d.CurrentData ?? "-"));
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Registry error: " + ex.Message);
             }
         }
 

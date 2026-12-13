@@ -16,6 +16,7 @@
     <Reference Include="System.IO.Compression.FileSystem" />
     <Reference Include="System.Management" />
     <Reference Include="System.Net.Http" />
+    <Reference Include="System.ServiceProcess" />
     <Reference Include="System.Web.Extensions" />
   </ItemGroup>
   <ItemGroup>
@@ -24,9 +25,15 @@
     <Compile Include="Host\HostContext.cs" />
     <Compile Include="Host\HostProbeEngine.cs" />
     <Compile Include="Security\PrivilegeManager.cs" />
+    <Compile Include="Security\FileTrustHelper.cs" />
     <Compile Include="Logging\AuditRecord.cs" />
     <Compile Include="Logging\AuditTrailService.cs" />
     <Compile Include="Logging\SnapshotManager.cs" />
+    <Compile Include="Registry\RegistryModels.cs" />
+    <Compile Include="Registry\RegistryInspector.cs" />
+    <Compile Include="Defender\DefenderModels.cs" />
+    <Compile Include="Defender\DefenderAuditor.cs" />
+    <Compile Include="Defender\DefenderRemediator.cs" />
     <Compile Include="Scripts\ScriptModels.cs" />
     <Compile Include="Scripts\ScriptParser.cs" />
     <Compile Include="Scripts\PowerShellRunner.cs" />

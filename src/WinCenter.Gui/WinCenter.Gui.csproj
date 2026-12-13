@@ -40,6 +40,8 @@
     <Compile Include="Views\OverviewTab.cs" />
     <Compile Include="Views\ScriptsTab.cs" />
     <Compile Include="Views\ToolkitTab.cs" />
+    <Compile Include="Views\DefenderTab.cs" />
+    <Compile Include="Views\RegistryTab.cs" />
     <Compile Include="MainWindow.cs" />
     <Compile Include="GuiApplication.cs" />
   </ItemGroup>

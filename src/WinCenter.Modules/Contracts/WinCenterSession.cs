@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using WinCenter.Core.Host;
 using WinCenter.Core.Logging;
 using WinCenter.Core.Runtime;
+using WinCenter.Modules.Defender;
+using WinCenter.Modules.Registry;
 using WinCenter.Modules.Scripts;
 using WinCenter.Modules.Toolkit;
 
@@ -18,6 +20,8 @@ namespace WinCenter.Modules.Contracts
         public SnapshotManager Snapshots { get; }
         public ScriptsModule Scripts { get; }
         public ToolkitModule Toolkit { get; }
+        public DefenderModule Defender { get; }
+        public RegistryModule Registry { get; }
         public IList<IToolModule> Modules { get; }
 
         public WinCenterSession(AppPaths paths = null)
@@ -29,11 +33,15 @@ namespace WinCenter.Modules.Contracts
 
             Scripts = new ScriptsModule(Paths, AuditTrail);
             Toolkit = new ToolkitModule(AuditTrail);
+            Defender = new DefenderModule(AuditTrail, Snapshots);
+            Registry = new RegistryModule(Paths, AuditTrail, Snapshots);
 
             Modules = new List<IToolModule>
             {
                 Scripts,
-                Toolkit
+                Toolkit,
+                Defender,
+                Registry
             };
         }
 

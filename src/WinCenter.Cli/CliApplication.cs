@@ -1,9 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
+using Microsoft.Win32;
+using WinCenter.Core.Defender;
 using WinCenter.Core.Host;
 using WinCenter.Core.Logging;
+using WinCenter.Core.Registry;
 using WinCenter.Core.Scripts;
 using WinCenter.Core.Tools;
 using WinCenter.Modules.Contracts;
@@ -64,6 +68,9 @@ namespace WinCenter.Cli
                     case "tools":
                         return HandleToolsCommand(session, args);
 
+                    case "audit":
+                        return HandleAuditCommand(session, args);
+
                     case "logs":
                         return HandleLogsCommand(session, args);
 
@@ -82,7 +89,7 @@ namespace WinCenter.Cli
 
         public static void PrintHelp()
         {
-            Console.WriteLine("WinCenter v0.1.0 - Cyber Defense and Auditing Multitool");
+            Console.WriteLine("WinCenter v0.2.0 - Cyber Defense and Auditing Multitool");
             Console.WriteLine();
             Console.WriteLine("Usage:");
             Console.WriteLine("  WinCenter.exe                                Launch Desktop GUI (or TUI on Server Core)");
@@ -95,6 +102,11 @@ namespace WinCenter.Cli
             Console.WriteLine("  WinCenter.exe tools fetch <id|triage-pack|ad-pack|all> [--dest <dir>] [--force]");
             Console.WriteLine("                                               Download a single tool, pack, or full bundle");
             Console.WriteLine("  WinCenter.exe tools launch <id> [--admin]    Launch an installed tool");
+            Console.WriteLine("  WinCenter.exe audit defender [--fix] [--skip-exclusions]");
+            Console.WriteLine("                                               Audit and optionally repair Windows Defender");
+            Console.WriteLine("  WinCenter.exe audit registry [--hotspots] [--category <cat>] [--view 64|32|both]");
+            Console.WriteLine("                               [--snapshot <file>] [--diff <baselineFile>]");
+            Console.WriteLine("                               [--search <query>] [--root HKLM|HKCU|HKU] [--subkey <path>]");
             Console.WriteLine("  WinCenter.exe logs [--count <n>]             Show recent action log entries");
         }
 
@@ -296,6 +308,140 @@ namespace WinCenter.Cli
 
             Console.Error.WriteLine("Unknown tools subcommand: " + sub);
             return 2;
+        }
+
+        private static int HandleAuditCommand(WinCenterSession session, string[] args)
+        {
+            if (args.Length < 2)
+            {
+                Console.Error.WriteLine("Usage: WinCenter.exe audit <defender|registry> [options]");
+                return 2;
+            }
+
+            string target = args[1].Trim().ToLowerInvariant();
+            if (target == "defender")
+            {
+                return HandleDefenderAudit(session, args);
+            }
+            if (target == "registry")
+            {
+                return HandleRegistryAudit(session, args);
+            }
+
+            Console.Error.WriteLine("Unknown audit target: " + args[1]);
+            return 2;
+        }
+
+        private static int HandleDefenderAudit(WinCenterSession session, string[] args)
+        {
+            bool applyFix = HasFlag(args, "--fix");
+            bool skipExclusions = HasFlag(args, "--skip-exclusions");
+
+            DefenderAuditReport report = session.Defender.RunAudit();
+            Console.WriteLine(string.Format("Defender Audit ({0}) - Critical: {1}, Warning: {2}, Exclusions: {3}",
+                report.Hostname, report.CriticalCount, report.WarningCount, report.ExclusionCount));
+            if (report.Runtime.WmiAvailable)
+            {
+                Console.WriteLine(string.Format("Runtime: RTP={0}, TamperProtected={1}, SignatureAgeDays={2}",
+                    report.Runtime.RealTimeProtectionEnabled,
+                    report.Runtime.IsTamperProtected,
+                    report.Runtime.SignatureAgeDays));
+            }
+            Console.WriteLine(new string('-', 95));
+            foreach (DefenderFinding f in report.Findings)
+            {
+                if (f.Severity == DefenderSeverity.Ok && !HasFlag(args, "--all"))
+                {
+                    continue;
+                }
+                Console.WriteLine(string.Format("[{0,-8}] {1,-15} {2} | Expected={3} | Actual={4}",
+                    f.Severity, f.Layer, f.Name, f.Expected, f.Actual));
+            }
+
+            if (applyFix)
+            {
+                if (skipExclusions)
+                {
+                    foreach (DefenderFinding f in report.Findings.Where(x => x.Layer == "Exclusion"))
+                    {
+                        f.IsSelectedForFix = false;
+                    }
+                }
+
+                DefenderRemediationResult rem = session.Defender.ApplySelectedFixes(report.Findings);
+                Console.WriteLine();
+                foreach (string msg in rem.Messages)
+                {
+                    Console.WriteLine(msg);
+                }
+                Console.WriteLine(string.Format("Remediation summary: {0} succeeded, {1} failed (Backup: {2})",
+                    rem.SucceededCount, rem.FailedCount, rem.BackupDirectory));
+                return rem.FailedCount == 0 ? 0 : 1;
+            }
+
+            return 0;
+        }
+
+        private static int HandleRegistryAudit(WinCenterSession session, string[] args)
+        {
+            string searchQuery = GetOptionValue(args, "--search");
+            string snapshotOut = GetOptionValue(args, "--snapshot");
+            string diffBaseline = GetOptionValue(args, "--diff");
+            string viewStr = (GetOptionValue(args, "--view") ?? "both").ToLowerInvariant();
+            bool include64 = viewStr == "64" || viewStr == "both";
+            bool include32 = viewStr == "32" || viewStr == "both";
+
+            if (!string.IsNullOrWhiteSpace(snapshotOut) || HasFlag(args, "--snapshot"))
+            {
+                string saved = session.Registry.SaveSnapshot(snapshotOut);
+                Console.WriteLine("Saved registry hotspot snapshot: " + saved);
+                return 0;
+            }
+
+            if (!string.IsNullOrWhiteSpace(diffBaseline))
+            {
+                IList<RegistryDiffItem> diffs = session.Registry.DiffAgainstSnapshotFile(diffBaseline);
+                Console.WriteLine("Snapshot Diff Count: " + diffs.Count);
+                foreach (RegistryDiffItem d in diffs)
+                {
+                    Console.WriteLine(string.Format("[{0,-8}] {1} ({2}) {3}\\{4} | Old={5} | New={6}",
+                        d.Kind, d.Hive, d.ViewLabel, d.KeyPath, d.ValueName, d.BaselineData ?? "-", d.CurrentData ?? "-"));
+                }
+                return 0;
+            }
+
+            if (!string.IsNullOrWhiteSpace(searchQuery))
+            {
+                string root = GetOptionValue(args, "--root") ?? "HKLM";
+                string subKey = GetOptionValue(args, "--subkey") ?? string.Empty;
+                RegistryView view = viewStr == "32" ? RegistryView.Registry32 : RegistryView.Registry64;
+                IList<RegistryHotspotFinding> matches = session.Registry.SearchAsync(root, subKey, view, searchQuery, 200, CancellationToken.None)
+                    .GetAwaiter().GetResult();
+                Console.WriteLine(string.Format("Registry Search '{0}' ({1} matches):", searchQuery, matches.Count));
+                foreach (RegistryHotspotFinding m in matches)
+                {
+                    Console.WriteLine(string.Format("[{0}] {1}\\{2} -> {3} = {4}",
+                        m.ViewLabel, m.Hive, m.KeyPath, m.ValueName, Truncate(m.Data, 80)));
+                }
+                return 0;
+            }
+
+            string category = GetOptionValue(args, "--category");
+            IList<RegistryHotspotFinding> findings = session.Registry.ScanHotspots(include64, include32, category);
+            Console.WriteLine(string.Format("Registry Hotspots ({0} entries):", findings.Count));
+            foreach (RegistryHotspotFinding f in findings)
+            {
+                Console.WriteLine(string.Format("[{0,-8}] {1,-11} {2}\\{3} ({4}) -> {5} = {6}{7}",
+                    f.Risk,
+                    f.Category,
+                    f.Hive,
+                    Truncate(f.KeyPath, 48),
+                    f.ViewLabel,
+                    f.ValueName,
+                    Truncate(f.Data, 50),
+                    string.IsNullOrEmpty(f.BinaryStatus) ? string.Empty : " [" + f.BinaryStatus + "]"));
+            }
+            return 0;
         }
 
         private static int HandleLogsCommand(WinCenterSession session, string[] args)

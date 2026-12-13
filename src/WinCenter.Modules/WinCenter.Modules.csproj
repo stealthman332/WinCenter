@@ -28,11 +28,19 @@
     <EmbeddedResource Include="..\..\data\scripts\wirewall.ps1">
       <LogicalName>WinCenter.Modules.Assets.Scripts.wirewall.ps1</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="..\..\data\rules\defender-rules.json">
+      <LogicalName>WinCenter.Modules.Assets.Rules.defender-rules.json</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\..\data\rules\registry-hotspots.json">
+      <LogicalName>WinCenter.Modules.Assets.Rules.registry-hotspots.json</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Contracts\IToolModule.cs" />
     <Compile Include="Contracts\WinCenterSession.cs" />
     <Compile Include="Internal\EmbeddedAssets.cs" />
+    <Compile Include="Defender\DefenderModule.cs" />
+    <Compile Include="Registry\RegistryModule.cs" />
     <Compile Include="Scripts\ScriptsModule.cs" />
     <Compile Include="Toolkit\ToolkitModule.cs" />
   </ItemGroup>

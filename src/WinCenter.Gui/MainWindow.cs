@@ -17,12 +17,14 @@ namespace WinCenter.Gui
         private readonly OverviewTab _overviewTab;
         private readonly ScriptsTab _scriptsTab;
         private readonly ToolkitTab _toolkitTab;
+        private readonly DefenderTab _defenderTab;
+        private readonly RegistryTab _registryTab;
 
         public MainWindow(WinCenterSession session)
         {
             _session = session ?? throw new ArgumentNullException(nameof(session));
 
-            Title = "WinCenter v0.1.0 - Cyber Defense and Auditing Multitool";
+            Title = "WinCenter v0.2.0 - Cyber Defense and Auditing Multitool";
             Width = 1160;
             Height = 760;
             MinWidth = 900;
@@ -60,6 +62,8 @@ namespace WinCenter.Gui
             _overviewTab = new OverviewTab(_session);
             _scriptsTab = new ScriptsTab(_session, SetStatus, () => _overviewTab.Refresh());
             _toolkitTab = new ToolkitTab(_session, SetStatus, () => _overviewTab.Refresh());
+            _defenderTab = new DefenderTab(_session, SetStatus, () => _overviewTab.Refresh());
+            _registryTab = new RegistryTab(_session, SetStatus, () => _overviewTab.Refresh());
 
             var tabs = new TabControl
             {
@@ -71,6 +75,8 @@ namespace WinCenter.Gui
             tabs.Items.Add(CreateTab("Overview & Logs", _overviewTab));
             tabs.Items.Add(CreateTab("PowerShell Scripts", _scriptsTab));
             tabs.Items.Add(CreateTab("Toolkit & Resources", _toolkitTab));
+            tabs.Items.Add(CreateTab("Defender & Security", _defenderTab));
+            tabs.Items.Add(CreateTab("Registry Inspector", _registryTab));
 
             layout.Children.Add(tabs);
             Content = layout;
@@ -87,7 +93,7 @@ namespace WinCenter.Gui
             var leftStack = new StackPanel();
             leftStack.Children.Add(new TextBlock
             {
-                Text = "WinCenter v0.1.0",
+                Text = "WinCenter v0.2.0",
                 FontSize = 18,
                 FontWeight = FontWeights.Bold,
                 Foreground = ThemePalette.TextPrimary
@@ -144,6 +150,52 @@ namespace WinCenter.Gui
                     }
                 };
                 rightPanel.Children.Add(elevateBtn);
+            }
+            else if (h.PrivilegeTier == PrivilegeTier.Administrator)
+            {
+                Button sysBtn = ThemePalette.CreateButton("Fix Defender as SYSTEM", ThemePalette.Brush("#7C2D12"), new Thickness(0));
+                sysBtn.ToolTip = "Executes WinCenter Defender audit + remediation under NT AUTHORITY\\SYSTEM via an ephemeral scheduled task.";
+                sysBtn.Click += async (s, e) =>
+                {
+                    MessageBoxResult confirm = MessageBox.Show(
+                        "Run 'WinCenter.exe audit defender --fix' under NT AUTHORITY\\SYSTEM via an ephemeral scheduled task?",
+                        "Run Defender Fix as SYSTEM",
+                        MessageBoxButton.YesNo,
+                        MessageBoxImage.Warning);
+                    if (confirm != MessageBoxResult.Yes) return;
+
+                    string exePath = Process.GetCurrentProcess().MainModule.FileName;
+                    SetStatus("Running Defender remediation as NT AUTHORITY\\SYSTEM...");
+                    sysBtn.IsEnabled = false;
+                    try
+                    {
+                        var res = await System.Threading.Tasks.Task.Run(() =>
+                        {
+                            bool ok = PrivilegeManager.RunCommandAsSystemAndCapture(
+                                exePath,
+                                "audit defender --fix",
+                                60,
+                                out string output,
+                                out int exitCode,
+                                out string error);
+                            return Tuple.Create(ok, output, exitCode, error);
+                        });
+
+                        _overviewTab.Refresh();
+                        string body = !string.IsNullOrWhiteSpace(res.Item2) ? res.Item2 : (res.Item4 ?? "No output.");
+                        MessageBox.Show(
+                            body,
+                            res.Item1 ? "SYSTEM Task Completed (Exit 0)" : "SYSTEM Task Result (Exit " + res.Item3 + ")",
+                            MessageBoxButton.OK,
+                            res.Item1 ? MessageBoxImage.Information : MessageBoxImage.Warning);
+                        SetStatus("SYSTEM Defender task finished.");
+                    }
+                    finally
+                    {
+                        sysBtn.IsEnabled = true;
+                    }
+                };
+                rightPanel.Children.Add(sysBtn);
             }
 
             Grid.SetColumn(rightPanel, 1);
