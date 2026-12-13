@@ -1,0 +1,223 @@
+{
+  "schemaVersion": "1.0.0",
+  "hotspots": [
+    {
+      "id": "hklm-run",
+      "name": "HKLM Run",
+      "category": "Persistence",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run",
+      "includeSubKeys": false,
+      "checkBothViews": true,
+      "inspectBinaryValues": true
+    },
+    {
+      "id": "hklm-runonce",
+      "name": "HKLM RunOnce",
+      "category": "Persistence",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce",
+      "includeSubKeys": false,
+      "checkBothViews": true,
+      "inspectBinaryValues": true
+    },
+    {
+      "id": "hkcu-run",
+      "name": "HKCU Run",
+      "category": "Persistence",
+      "hive": "HKCU",
+      "subKey": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run",
+      "includeSubKeys": false,
+      "checkBothViews": true,
+      "inspectBinaryValues": true
+    },
+    {
+      "id": "hkcu-runonce",
+      "name": "HKCU RunOnce",
+      "category": "Persistence",
+      "hive": "HKCU",
+      "subKey": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce",
+      "includeSubKeys": false,
+      "checkBothViews": true,
+      "inspectBinaryValues": true
+    },
+    {
+      "id": "policy-explorer-run",
+      "name": "Explorer Policy Run",
+      "category": "Persistence",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer\\Run",
+      "includeSubKeys": false,
+      "checkBothViews": true,
+      "inspectBinaryValues": true
+    },
+    {
+      "id": "active-setup",
+      "name": "Active Setup Installed Components",
+      "category": "Persistence",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Microsoft\\Active Setup\\Installed Components",
+      "includeSubKeys": true,
+      "checkBothViews": true,
+      "inspectBinaryValues": true,
+      "targetValueNames": ["StubPath"]
+    },
+    {
+      "id": "winlogon",
+      "name": "Winlogon Shell and Userinit",
+      "category": "Winlogon",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon",
+      "includeSubKeys": false,
+      "checkBothViews": false,
+      "inspectBinaryValues": true,
+      "targetValueNames": ["Shell", "Userinit", "Taskman", "AppSetup"]
+    },
+    {
+      "id": "appinit-dlls",
+      "name": "AppInit_DLLs",
+      "category": "Winlogon",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Windows",
+      "includeSubKeys": false,
+      "checkBothViews": true,
+      "inspectBinaryValues": true,
+      "targetValueNames": ["AppInit_DLLs", "LoadAppInit_DLLs"]
+    },
+    {
+      "id": "ifeo-debuggers",
+      "name": "Image File Execution Options",
+      "category": "IFEO",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options",
+      "includeSubKeys": true,
+      "checkBothViews": true,
+      "inspectBinaryValues": true,
+      "targetValueNames": ["Debugger", "GlobalFlag"]
+    },
+    {
+      "id": "silent-process-exit",
+      "name": "Silent Process Exit Monitors",
+      "category": "IFEO",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\SilentProcessExit",
+      "includeSubKeys": true,
+      "checkBothViews": false,
+      "inspectBinaryValues": true,
+      "targetValueNames": ["MonitorProcess", "ReportingMode"]
+    },
+    {
+      "id": "lsa-packages",
+      "name": "LSA Authentication and Notification Packages",
+      "category": "LSA",
+      "hive": "HKLM",
+      "subKey": "SYSTEM\\CurrentControlSet\\Control\\Lsa",
+      "includeSubKeys": false,
+      "checkBothViews": false,
+      "inspectBinaryValues": false,
+      "targetValueNames": [
+        "Authentication Packages",
+        "Notification Packages",
+        "Security Packages",
+        "RunAsPPL",
+        "DisableRestrictedAdmin",
+        "LmCompatibilityLevel"
+      ]
+    },
+    {
+      "id": "wdigest",
+      "name": "WDigest Cleartext Credential Caching",
+      "category": "LSA",
+      "hive": "HKLM",
+      "subKey": "SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\WDigest",
+      "includeSubKeys": false,
+      "checkBothViews": false,
+      "inspectBinaryValues": false,
+      "targetValueNames": ["UseLogonCredential"]
+    },
+    {
+      "id": "policies-system",
+      "name": "System Security Policies",
+      "category": "Policies",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+      "includeSubKeys": false,
+      "checkBothViews": false,
+      "inspectBinaryValues": false,
+      "targetValueNames": [
+        "EnableLUA",
+        "ConsentPromptBehaviorAdmin",
+        "LocalAccountTokenFilterPolicy",
+        "DisableTaskMgr",
+        "DisableRegistryTools",
+        "DisableCMD"
+      ]
+    },
+    {
+      "id": "cmd-autorun-hklm",
+      "name": "Command Processor AutoRun (HKLM)",
+      "category": "Policies",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Microsoft\\Command Processor",
+      "includeSubKeys": false,
+      "checkBothViews": true,
+      "inspectBinaryValues": true,
+      "targetValueNames": ["AutoRun"]
+    },
+    {
+      "id": "cmd-autorun-hkcu",
+      "name": "Command Processor AutoRun (HKCU)",
+      "category": "Policies",
+      "hive": "HKCU",
+      "subKey": "SOFTWARE\\Microsoft\\Command Processor",
+      "includeSubKeys": false,
+      "checkBothViews": true,
+      "inspectBinaryValues": true,
+      "targetValueNames": ["AutoRun"]
+    },
+    {
+      "id": "session-manager",
+      "name": "Session Manager BootExecute",
+      "category": "Services",
+      "hive": "HKLM",
+      "subKey": "SYSTEM\\CurrentControlSet\\Control\\Session Manager",
+      "includeSubKeys": false,
+      "checkBothViews": false,
+      "inspectBinaryValues": false,
+      "targetValueNames": ["BootExecute"]
+    },
+    {
+      "id": "print-monitors",
+      "name": "Print Monitors",
+      "category": "Services",
+      "hive": "HKLM",
+      "subKey": "SYSTEM\\CurrentControlSet\\Control\\Print\\Monitors",
+      "includeSubKeys": true,
+      "checkBothViews": false,
+      "inspectBinaryValues": true,
+      "targetValueNames": ["Driver"]
+    },
+    {
+      "id": "dns-server-plugin",
+      "name": "DNS ServerLevelPluginDll",
+      "category": "Services",
+      "hive": "HKLM",
+      "subKey": "SYSTEM\\CurrentControlSet\\Services\\DNS\\Parameters",
+      "includeSubKeys": false,
+      "checkBothViews": false,
+      "inspectBinaryValues": true,
+      "targetValueNames": ["ServerLevelPluginDll"]
+    },
+    {
+      "id": "rdp-tcp",
+      "name": "Terminal Server RDP Settings",
+      "category": "Policies",
+      "hive": "HKLM",
+      "subKey": "SYSTEM\\CurrentControlSet\\Control\\Terminal Server",
+      "includeSubKeys": false,
+      "checkBothViews": false,
+      "inspectBinaryValues": false,
+      "targetValueNames": ["fDenyTSConnections"]
+    }
+  ]
+}
