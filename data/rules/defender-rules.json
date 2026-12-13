@@ -1,0 +1,374 @@
+{
+  "schemaVersion": "1.0.0",
+  "services": [
+    {
+      "serviceName": "WinDefend",
+      "displayName": "Microsoft Defender Antivirus Service",
+      "expectedStart": 2,
+      "requireRunning": true,
+      "critical": true
+    },
+    {
+      "serviceName": "WdFilter",
+      "displayName": "Microsoft Defender Antivirus Mini-Filter Driver",
+      "expectedStart": 0,
+      "requireRunning": false,
+      "critical": true
+    },
+    {
+      "serviceName": "WdNisSvc",
+      "displayName": "Microsoft Defender Antivirus Network Inspection Service",
+      "expectedStart": 3,
+      "requireRunning": false,
+      "critical": false
+    },
+    {
+      "serviceName": "WdNisDrv",
+      "displayName": "Microsoft Defender Antivirus Network Inspection Driver",
+      "expectedStart": 3,
+      "requireRunning": false,
+      "critical": false
+    },
+    {
+      "serviceName": "WdBoot",
+      "displayName": "Microsoft Defender Antivirus Boot Driver",
+      "expectedStart": 0,
+      "requireRunning": false,
+      "critical": false
+    },
+    {
+      "serviceName": "SecurityHealthService",
+      "displayName": "Windows Security Service",
+      "expectedStart": 2,
+      "requireRunning": false,
+      "critical": true
+    },
+    {
+      "serviceName": "wscsvc",
+      "displayName": "Security Center Service",
+      "expectedStart": 2,
+      "requireRunning": false,
+      "critical": false
+    },
+    {
+      "serviceName": "mpssvc",
+      "displayName": "Windows Defender Firewall",
+      "expectedStart": 2,
+      "requireRunning": true,
+      "critical": true
+    }
+  ],
+  "registryValues": [
+    {
+      "id": "policy-disable-antispyware",
+      "layer": "PolicyRegistry",
+      "name": "Policy DisableAntiSpyware",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Policies\\Microsoft\\Windows Defender",
+      "valueName": "DisableAntiSpyware",
+      "valueKind": "DWord",
+      "expectedValue": 0,
+      "severity": "Critical",
+      "createIfMissing": false
+    },
+    {
+      "id": "policy-disable-antivirus",
+      "layer": "PolicyRegistry",
+      "name": "Policy DisableAntiVirus",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Policies\\Microsoft\\Windows Defender",
+      "valueName": "DisableAntiVirus",
+      "valueKind": "DWord",
+      "expectedValue": 0,
+      "severity": "Critical",
+      "createIfMissing": false
+    },
+    {
+      "id": "policy-disable-taking-action",
+      "layer": "PolicyRegistry",
+      "name": "Policy DisableRoutinelyTakingAction",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Policies\\Microsoft\\Windows Defender",
+      "valueName": "DisableRoutinelyTakingAction",
+      "valueKind": "DWord",
+      "expectedValue": 0,
+      "severity": "Critical",
+      "createIfMissing": false
+    },
+    {
+      "id": "policy-service-keep-alive",
+      "layer": "PolicyRegistry",
+      "name": "Policy ServiceKeepAlive",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Policies\\Microsoft\\Windows Defender",
+      "valueName": "ServiceKeepAlive",
+      "valueKind": "DWord",
+      "expectedValue": 1,
+      "severity": "Warning",
+      "createIfMissing": false
+    },
+    {
+      "id": "policy-mpengine-pus",
+      "layer": "PolicyRegistry",
+      "name": "MpEngine Enable PUA Protection",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Policies\\Microsoft\\Windows Defender\\MpEngine",
+      "valueName": "MpEnablePus",
+      "valueKind": "DWord",
+      "expectedValue": 1,
+      "severity": "Warning",
+      "createIfMissing": true
+    },
+    {
+      "id": "policy-rtp-behavior",
+      "layer": "PolicyRegistry",
+      "name": "RTP DisableBehaviorMonitoring",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Real-Time Protection",
+      "valueName": "DisableBehaviorMonitoring",
+      "valueKind": "DWord",
+      "expectedValue": 0,
+      "severity": "Critical",
+      "createIfMissing": true
+    },
+    {
+      "id": "policy-rtp-ioav",
+      "layer": "PolicyRegistry",
+      "name": "RTP DisableIOAVProtection",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Real-Time Protection",
+      "valueName": "DisableIOAVProtection",
+      "valueKind": "DWord",
+      "expectedValue": 0,
+      "severity": "Critical",
+      "createIfMissing": true
+    },
+    {
+      "id": "policy-rtp-onaccess",
+      "layer": "PolicyRegistry",
+      "name": "RTP DisableOnAccessProtection",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Real-Time Protection",
+      "valueName": "DisableOnAccessProtection",
+      "valueKind": "DWord",
+      "expectedValue": 0,
+      "severity": "Critical",
+      "createIfMissing": true
+    },
+    {
+      "id": "policy-rtp-realtime",
+      "layer": "PolicyRegistry",
+      "name": "RTP DisableRealtimeMonitoring",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Real-Time Protection",
+      "valueName": "DisableRealtimeMonitoring",
+      "valueKind": "DWord",
+      "expectedValue": 0,
+      "severity": "Critical",
+      "createIfMissing": true
+    },
+    {
+      "id": "policy-rtp-scan-enable",
+      "layer": "PolicyRegistry",
+      "name": "RTP DisableScanOnRealtimeEnable",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Real-Time Protection",
+      "valueName": "DisableScanOnRealtimeEnable",
+      "valueKind": "DWord",
+      "expectedValue": 0,
+      "severity": "Critical",
+      "createIfMissing": true
+    },
+    {
+      "id": "policy-rtp-script-scan",
+      "layer": "PolicyRegistry",
+      "name": "RTP DisableScriptScanning",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Real-Time Protection",
+      "valueName": "DisableScriptScanning",
+      "valueKind": "DWord",
+      "expectedValue": 0,
+      "severity": "Critical",
+      "createIfMissing": true
+    },
+    {
+      "id": "policy-reporting-notifications",
+      "layer": "PolicyRegistry",
+      "name": "Reporting DisableEnhancedNotifications",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Reporting",
+      "valueName": "DisableEnhancedNotifications",
+      "valueKind": "DWord",
+      "expectedValue": 0,
+      "severity": "Warning",
+      "createIfMissing": true
+    },
+    {
+      "id": "policy-ux-suppress",
+      "layer": "PolicyRegistry",
+      "name": "UX Notification_Suppress",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Policies\\Microsoft\\Windows Defender\\UX Configuration",
+      "valueName": "Notification_Suppress",
+      "valueKind": "DWord",
+      "expectedValue": 0,
+      "severity": "Warning",
+      "createIfMissing": false
+    },
+    {
+      "id": "policy-spynet-block",
+      "layer": "PolicyRegistry",
+      "name": "SpyNet DisableBlockAtFirstSeen",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Policies\\Microsoft\\Windows Defender\\SpyNet",
+      "valueName": "DisableBlockAtFirstSeen",
+      "valueKind": "DWord",
+      "expectedValue": 0,
+      "severity": "Warning",
+      "createIfMissing": true
+    },
+    {
+      "id": "policy-spynet-reporting",
+      "layer": "PolicyRegistry",
+      "name": "SpyNet SpynetReporting",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Policies\\Microsoft\\Windows Defender\\SpyNet",
+      "valueName": "SpynetReporting",
+      "valueKind": "DWord",
+      "expectedValue": 1,
+      "severity": "Warning",
+      "createIfMissing": true
+    },
+    {
+      "id": "direct-disable-antispyware",
+      "layer": "DefenderRegistry",
+      "name": "Direct DisableAntiSpyware",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Microsoft\\Windows Defender",
+      "valueName": "DisableAntiSpyware",
+      "valueKind": "DWord",
+      "expectedValue": 0,
+      "severity": "Critical",
+      "createIfMissing": false
+    },
+    {
+      "id": "direct-disable-antivirus",
+      "layer": "DefenderRegistry",
+      "name": "Direct DisableAntiVirus",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Microsoft\\Windows Defender",
+      "valueName": "DisableAntiVirus",
+      "valueKind": "DWord",
+      "expectedValue": 0,
+      "severity": "Critical",
+      "createIfMissing": false
+    },
+    {
+      "id": "direct-rtp-realtime",
+      "layer": "DefenderRegistry",
+      "name": "Direct DisableRealtimeMonitoring",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Microsoft\\Windows Defender\\Real-Time Protection",
+      "valueName": "DisableRealtimeMonitoring",
+      "valueKind": "DWord",
+      "expectedValue": 0,
+      "severity": "Critical",
+      "createIfMissing": false
+    },
+    {
+      "id": "direct-rtp-behavior",
+      "layer": "DefenderRegistry",
+      "name": "Direct DisableBehaviorMonitoring",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Microsoft\\Windows Defender\\Real-Time Protection",
+      "valueName": "DisableBehaviorMonitoring",
+      "valueKind": "DWord",
+      "expectedValue": 0,
+      "severity": "Critical",
+      "createIfMissing": false
+    },
+    {
+      "id": "system-enable-lua",
+      "layer": "PolicyRegistry",
+      "name": "UAC EnableLUA",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+      "valueName": "EnableLUA",
+      "valueKind": "DWord",
+      "expectedValue": 1,
+      "severity": "Critical",
+      "createIfMissing": true
+    },
+    {
+      "id": "system-local-account-token-filter",
+      "layer": "PolicyRegistry",
+      "name": "LocalAccountTokenFilterPolicy",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+      "valueName": "LocalAccountTokenFilterPolicy",
+      "valueKind": "DWord",
+      "expectedValue": 0,
+      "severity": "Warning",
+      "createIfMissing": true
+    },
+    {
+      "id": "wu-no-auto-update",
+      "layer": "PolicyRegistry",
+      "name": "Windows Update NoAutoUpdate",
+      "hive": "HKLM",
+      "subKey": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+      "valueName": "NoAutoUpdate",
+      "valueKind": "DWord",
+      "expectedValue": 0,
+      "severity": "Warning",
+      "createIfMissing": true
+    }
+  ],
+  "exclusionKeys": [
+    {
+      "category": "Paths",
+      "subKey": "SOFTWARE\\Microsoft\\Windows Defender\\Exclusions\\Paths"
+    },
+    {
+      "category": "Processes",
+      "subKey": "SOFTWARE\\Microsoft\\Windows Defender\\Exclusions\\Processes"
+    },
+    {
+      "category": "Extensions",
+      "subKey": "SOFTWARE\\Microsoft\\Windows Defender\\Exclusions\\Extensions"
+    },
+    {
+      "category": "IpAddresses",
+      "subKey": "SOFTWARE\\Microsoft\\Windows Defender\\Exclusions\\IpAddresses"
+    },
+    {
+      "category": "PolicyPaths",
+      "subKey": "SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Exclusions\\Paths"
+    },
+    {
+      "category": "PolicyProcesses",
+      "subKey": "SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Exclusions\\Processes"
+    },
+    {
+      "category": "PolicyExtensions",
+      "subKey": "SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Exclusions\\Extensions"
+    }
+  ],
+  "ifeoTargets": [
+    "MsMpEng.exe",
+    "MpCmdRun.exe",
+    "NisSrv.exe",
+    "SecurityHealthService.exe",
+    "SecurityHealthSystray.exe",
+    "powershell.exe",
+    "cmd.exe"
+  ],
+  "blockedHostDomains": [
+    "microsoft.com",
+    "definitionupdates.microsoft.com",
+    "wdcp.microsoft.com",
+    "windowsupdate.com",
+    "update.microsoft.com",
+    "download.windowsupdate.com"
+  ]
+}
